@@ -1,0 +1,14 @@
+{
+  "name": "panini-checklist-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Watches the Panini America checklist page and emails when a new checklist appears",
+  "scripts": {
+    "check": "node monitor.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "^7.0.0",
+    "playwright": "1.63.0"
+  }
+}
