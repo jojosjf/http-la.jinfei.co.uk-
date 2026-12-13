@@ -96,15 +96,27 @@ async function crawl() {
   const errors = [];
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 1400 } });
+    // 记录浏览器控制台里网站自身请求的失败信息，读不到数据时用来说明原因
+    const failedLoads = new Set();
+    page.on('console', (msg) => {
+      const url = (msg.location()?.url || '').split('?')[0];
+      if (msg.type() === 'error' && /Failed to load resource/.test(msg.text()) && /paniniamerica\.net/.test(url)) {
+        failedLoads.add(`${url} → ${msg.text().replace('Failed to load resource: ', '')}`);
+      }
+    });
     await page.goto(CONFIG.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
+    // 页面拿到 Sport 列表后不会自己重绘，要等一次窗口尺寸变化才显示出来
     let sports = [];
     for (let i = 0; i < 30 && sports.length === 0; i++) {
       await sleep(1000);
+      await page.setViewportSize({ width: 1280 + (i % 2), height: 1400 });
+      await sleep(200);
       sports = await readOptions(page, LEVELS.sport);
     }
     if (sports.length === 0) {
-      throw new Error('页面打开了，但 "Select Sport" 下拉一直是空的，没有读到任何数据');
+      const why = failedLoads.size ? `。网站请求失败：${[...failedLoads].join('; ')}` : '';
+      throw new Error('页面打开了，但 "Select Sport" 下拉一直是空的，没有读到任何数据' + why);
     }
     if (CONFIG.sports.length) sports = sports.filter((s) => CONFIG.sports.includes(s.toLowerCase()));
     console.log(`Sport: ${sports.join(', ')}`);
